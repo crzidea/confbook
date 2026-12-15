@@ -2,26 +2,62 @@
 # User specific environment and startup programs
 
 export DOCKER_HOSTNAME=$HOSTNAME
-#export HF_ENDPOINT=https://hf-mirror.com
 
 # tmux need alias redefining
 alias ll='ls -l'
 alias vi='vim'
 alias hostip='ping -c 1 `hostname` | head -n 1 | grep -Eo "([0-9]+\.){3}[0-9]+"'
-alias cnpm="npm --registry=https://registry.npm.taobao.org \
-  --cache=$HOME/.npm/.cache/cnpm \
-  --disturl=https://npm.taobao.org/dist \
-  --userconfig=$HOME/.cnpmrc"
-
 alias docker-ps='docker ps --format "table {{.ID}}\t{{.Image}}\t{{.Status}}"'
 alias docker-rm='docker rm --volumes'
 alias python='python3'
 alias pip='python3 -m pip'
-alias gemini-commit='gemini -i "git commit"'
 
 
-if [ "$TERM_PROGRAM" = "vscode" ]; then
+case "$TERM_PROGRAM" in
+    vscode|[Aa]ntigravity*|[Cc]odex*)
+        TMUX_DO_NOT_ATTACH=1
+        ;;
+esac
+
+case "$MEMORY_PRESSURE_WATCH" in
+    *[Aa]ntigravity*)
+        TMUX_DO_NOT_ATTACH=1
+        ;;
+esac
+
+if [ -n "$ANTIGRAVITY_AGENT" ] \
+    || [ -n "$ANTIGRAVITY_CLI_ALIAS" ] \
+    || [ -n "$ANTIGRAVITY_EDITOR_APP_ROOT" ] \
+    || [ -n "$ANTIGRAVITY_APP_DATA_DIR" ] \
+    || [ -n "$ANTIGRAVITY_CONVERSATION_ID" ] \
+    || [ -n "$CODEX_CI" ] \
+    || [ -n "$CODEX_THREAD_ID" ] \
+    || [ -n "$CODEX_SANDBOX" ] \
+    || [ -n "$CODEX_SHELL" ] \
+    || [ -n "$CODEX_MANAGED_BY_NPM" ] \
+    || [ -n "$CODEX_MANAGED_BY_BUN" ] \
+    || [ -n "$CODEX_MANAGED_BY_PNPM" ] \
+    || [ -n "$CODEX_MANAGED_BY_VITE_PLUS" ] \
+    || [ -n "$CODEX_MANAGED_PACKAGE_ROOT" ] \
+    || [ -n "$CODEX_REMOTE_PAYLOAD" ]; then
     TMUX_DO_NOT_ATTACH=1
+fi
+
+if [ -z "$TMUX_DO_NOT_ATTACH" ] && [ -z "$TMUX" ]; then
+    _tmux_pid=$PPID
+    _tmux_depth=0
+    while [ -n "$_tmux_pid" ] && [ "$_tmux_pid" -gt 1 ] 2>/dev/null && [ "$_tmux_depth" -lt 4 ]; do
+        read -r _tmux_next_pid _tmux_comm <<< "$(ps -o ppid=,comm= -p "$_tmux_pid" 2>/dev/null)"
+        case " $_tmux_comm " in
+            *" agy "*|*"/agy "*|*[Aa]ntigravity*|*[Cc]odex*)
+                TMUX_DO_NOT_ATTACH=1
+                break
+                ;;
+        esac
+        _tmux_pid=$_tmux_next_pid
+        _tmux_depth=$((_tmux_depth + 1))
+    done
+    unset _tmux_pid _tmux_next_pid _tmux_comm _tmux_depth
 fi
 
 if [ "$SHELL" = "/bin/zsh" ]; then
@@ -54,7 +90,7 @@ else
   command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"
   #eval "$(pyenv init -)"
 
-  PATH=./node_modules/.bin:$HOME/.deno/bin:$PREFIX/bin:$HOME/.local-bin:/opt/homebrew/bin:$PATH
+  PATH=./node_modules/.bin:$PREFIX/bin:$HOME/.local-bin:/opt/homebrew/bin:$PATH
   export PATH
 
   # backup PATH
